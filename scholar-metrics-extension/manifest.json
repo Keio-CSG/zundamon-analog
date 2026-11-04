@@ -1,0 +1,85 @@
+{
+  "manifest_version": 3,
+  "name": "Scholar Metrics — c-score / 著者ポジション / Top10%",
+  "short_name": "Scholar Metrics",
+  "version": "0.1.0",
+  "description": "Google Scholar のプロフィールに c-score、著者ポジション別の論文数、Top 10%/1% 論文数を表示します（OpenAlex を利用）。",
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://api.openalex.org/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Scholar Metrics の設定",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png"
+    }
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://scholar.google.com/citations*",
+        "https://scholar.google.co.jp/citations*",
+        "https://scholar.google.co.uk/citations*",
+        "https://scholar.google.de/citations*",
+        "https://scholar.google.fr/citations*",
+        "https://scholar.google.ca/citations*",
+        "https://scholar.google.com.au/citations*",
+        "https://scholar.google.co.kr/citations*",
+        "https://scholar.google.com.hk/citations*",
+        "https://scholar.google.com.tw/citations*",
+        "https://scholar.google.com.sg/citations*",
+        "https://scholar.google.co.in/citations*",
+        "https://scholar.google.es/citations*",
+        "https://scholar.google.it/citations*",
+        "https://scholar.google.nl/citations*",
+        "https://scholar.google.ch/citations*",
+        "https://scholar.google.se/citations*",
+        "https://scholar.google.at/citations*",
+        "https://scholar.google.be/citations*",
+        "https://scholar.google.pl/citations*",
+        "https://scholar.google.pt/citations*",
+        "https://scholar.google.com.br/citations*",
+        "https://scholar.google.com.mx/citations*",
+        "https://scholar.google.cz/citations*",
+        "https://scholar.google.fi/citations*",
+        "https://scholar.google.dk/citations*",
+        "https://scholar.google.no/citations*",
+        "https://scholar.google.ie/citations*",
+        "https://scholar.google.co.nz/citations*",
+        "https://scholar.google.com.tr/citations*",
+        "https://scholar.google.ru/citations*",
+        "https://scholar.google.co.il/citations*",
+        "https://scholar.google.co.th/citations*",
+        "https://scholar.google.com.vn/citations*",
+        "https://scholar.google.co.id/citations*",
+        "https://scholar.google.com.my/citations*",
+        "https://scholar.google.cn/citations*"
+      ],
+      "js": [
+        "lib/metrics.js",
+        "content.js"
+      ],
+      "css": [
+        "content.css"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}
