@@ -42,18 +42,14 @@
   } catch (e) { /* private mode etc. */ }
 
   // Load shared reader enhancements & interactive analog simulators on every page.
-  if (!document.querySelector('script[src*="reader.js"]')) {
-    var rs = document.createElement("script");
-    rs.src = "assets/reader.js";
-    rs.defer = true;
-    (document.head || document.documentElement).appendChild(rs);
-  }
-  if (!document.querySelector('script[src*="analog_demos.js"]')) {
-    var ds = document.createElement("script");
-    ds.src = "assets/analog_demos.js";
-    ds.defer = true;
-    (document.head || document.documentElement).appendChild(ds);
-  }
+  ["assets/reader.js", "assets/analog_demos.js", "assets/analog_demos_ext1.js", "assets/analog_demos_ext2.js"].forEach(function (src) {
+    if (!document.querySelector('script[src*="' + src + '"]')) {
+      var s = document.createElement("script");
+      s.src = src;
+      s.defer = true;
+      (document.head || document.documentElement).appendChild(s);
+    }
+  });
 
   function updateLanguageLinks() {
     document.querySelectorAll(".language-tabs a").forEach(function (link) {
