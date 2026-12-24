@@ -33,6 +33,28 @@
     }
   }
 
+  // Apply saved reader font scale early (before first paint) to avoid layout jump.
+  try {
+    var savedFont = window.localStorage.getItem("zunda-font");
+    if (savedFont === "sm" || savedFont === "md" || savedFont === "lg") {
+      document.documentElement.setAttribute("data-font", savedFont);
+    }
+  } catch (e) { /* private mode etc. */ }
+
+  // Load shared reader enhancements & interactive analog simulators on every page.
+  if (!document.querySelector('script[src*="reader.js"]')) {
+    var rs = document.createElement("script");
+    rs.src = "assets/reader.js";
+    rs.defer = true;
+    (document.head || document.documentElement).appendChild(rs);
+  }
+  if (!document.querySelector('script[src*="analog_demos.js"]')) {
+    var ds = document.createElement("script");
+    ds.src = "assets/analog_demos.js";
+    ds.defer = true;
+    (document.head || document.documentElement).appendChild(ds);
+  }
+
   function updateLanguageLinks() {
     document.querySelectorAll(".language-tabs a").forEach(function (link) {
       var target = new URL(link.href, window.location.href);
