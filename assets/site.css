@@ -693,6 +693,60 @@ body.is-index section.index {
 .z-tip-list li { margin: 0.3rem 0; }
 .z-tip-list li strong { color: var(--fg); }
 
+/* ---- 歴史コラム・小話カード（温かみのある書庫風ノート） ---- */
+.z-history-card {
+  width: 100%;
+  margin: 1.45rem auto 1.65rem;
+  padding: 1.05rem 1.25rem 1.12rem;
+  background: linear-gradient(180deg, #FBF8F1 0%, #F6F1E5 100%);
+  border: 1px solid #DFD5BF;
+  border-left: 4px solid #3D5278;
+  border-radius: 13px;
+  box-shadow: 0 4px 16px -10px rgba(45, 38, 22, 0.16);
+}
+.z-hist-head {
+  display: flex; align-items: center; gap: 0.48rem 0.6rem; flex-wrap: wrap;
+  margin-bottom: 0.62rem; padding-bottom: 0.48rem;
+  border-bottom: 1px dashed #D7CCB3;
+}
+.z-hist-badge {
+  display: inline-flex; align-items: center; gap: 0.28rem;
+  font-family: var(--font-head); font-weight: 700; font-size: 0.72rem; letter-spacing: 0.05em;
+  padding: 0.14rem 0.64rem; border-radius: 999px;
+  background: #3D5278; color: #FFFFFF; flex-shrink: 0;
+}
+.z-hist-era {
+  font-family: var(--font-mono); font-size: 0.74rem; font-weight: 600;
+  padding: 0.12rem 0.56rem; border-radius: 999px;
+  background: #ECE5D5; color: #544632; border: 1px solid #D9CEB6;
+  white-space: nowrap;
+}
+.z-hist-title {
+  font-family: var(--font-head); font-weight: 700; font-size: 0.99rem; color: #222938;
+  line-height: 1.45; width: 100%; margin-top: 0.14rem;
+}
+.z-hist-body p {
+  font-size: 0.92rem; line-height: 1.8; color: #2B2F36; margin: 0;
+}
+.z-hist-body p + p { margin-top: 0.55rem; }
+.z-hist-body strong {
+  color: #1F2A3E; font-weight: 700;
+  background: linear-gradient(transparent 70%, rgba(61, 82, 120, 0.14) 70%);
+  padding-inline: 0.08em;
+}
+.z-hist-body code {
+  font-family: var(--font-mono); font-size: 0.87em;
+  background: rgba(61, 82, 120, 0.09); color: #2D4063;
+  padding: 0.06rem 0.34rem; border-radius: 5px;
+}
+.z-hist-link {
+  margin-top: 0.72rem; padding: 0.46rem 0.76rem;
+  border-radius: 8px; background: rgba(255, 255, 255, 0.72);
+  border: 1px solid #E3DAC6;
+  font-size: 0.83rem; line-height: 1.65; color: #394456;
+}
+.z-hist-link b { color: #3D5278; font-family: var(--font-head); margin-right: 0.35rem; }
+
 /* ---- さわれるアナログ回路シミュレータカード（analog_demos.js） ---- */
 .z-demo-card {
   margin: 1.5rem auto 1.75rem;
@@ -1007,6 +1061,7 @@ a.pg:hover { border-color: var(--zunda-ink); background: var(--zunda-tint); tran
   .w-ctrl { grid-template-columns: 2.8rem minmax(0, 1fr) 4.6rem; gap: 0.5rem; }
   .seg legend { width: 2.8rem; }
   .widget { padding: 0.6rem; }
+  .z-history-card { padding: 0.85rem 0.95rem 0.92rem; }
   .z-top-btn { right: 14px; bottom: 16px; width: 40px; height: 40px; }
 }
 
