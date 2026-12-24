@@ -2382,13 +2382,307 @@
   }
 
   // ===========================================================================
+  // WIDGET 5: gm_id_lab (Ep 12 — Modern gm/ID Lookup Chart & Auto-Sizing Lab)
+  // ===========================================================================
+  function mountGmIdLab(host, presetOpt, EN) {
+    function L(ja, en) { return EN ? en : ja; }
+
+    var ui = buildShell(host, {
+      titleJa: "g\u2098/I\u1D05 \u8A2D\u8A08\u30C1\u30E3\u30FC\u30C8\uFF06\u81EA\u52D5\u30B5\u30A4\u30B8\u30F3\u30B0\u30FB\u30E9\u30DC\uFF08130 nm CMOS \u8AAC\u660E\u7528\u30E2\u30C7\u30EB\uFF09",
+      titleEn: "gm/ID Lookup Chart & Auto-Sizing Lab (130 nm CMOS Teaching Model)"
+    }, EN);
+
+    // Calibrated EKV / BSIM-inspired 130 nm NMOS teaching model (consistent with Ep 12 SKY130)
+    // n = 1.42, UT = 25.85 mV => max gm/ID = 1 / (n * UT) = 27.24 V^-1
+    var N_SUB = 1.42;
+    var UT = 0.02585;
+    var NUT = N_SUB * UT;         // 0.036707 V
+    var I_SPEC_SQ = 0.42;         // uA (2 * n * mu * Cox * UT^2 for ~130 nm NMOS)
+    var COX_FF = 11.2;            // fF/um^2
+    var COV_FF = 0.36;            // fF/um (gate-drain/source overlap)
+
+    function evalGmId(gmid, L_um) {
+      gmid = clamp(gmid, 4.5, 25.5);
+      L_um = clamp(L_um, 0.13, 1.20);
+      // Exact EKV inverse: gm/ID = (1/nUT) / sqrt(IC + 0.5*sqrt(IC) + 1)
+      var u = 1.0 / (NUT * gmid);
+      var disc = Math.max(0, 0.25 + 4.0 * Math.max(0.001, u * u - 1.0));
+      var s = 0.5 * (-0.5 + Math.sqrt(disc));
+      var ic = Math.max(1e-4, s * s);
+      // Current density ID/W [uA/um] with mild short-channel velocity saturation
+      var vsat = 1.0 + 0.055 * s / L_um;
+      var jd = (I_SPEC_SQ / L_um) * ic / vsat;
+      // Gate capacitance density Cgg/W [fF/um] (smooth transition weak -> strong)
+      var cFrac = 0.52 + 0.15 * (ic / (ic + 1.0));
+      var cggW = cFrac * COX_FF * L_um + 2.0 * COV_FF;
+      // Transit frequency fT [GHz] = (gm/W [uS/um]) / (2*pi * Cgg/W [fF/um])
+      var gmW = gmid * jd; // uS/um
+      var ftGHz = gmW / (2.0 * Math.PI * cggW); // uS / fF = 1e9 Hz = GHz
+      // Early voltage VA(L) [V] + slight inversion dependence (matches Ep12 gds/ID ~ 0.08-0.15 V^-1 at L=0.5um)
+      var va = 13.5 * Math.pow(L_um, 0.92) * (1.0 + 0.14 * Math.min(s, 3.0));
+      var gdsId = 1.0 / va;
+      var gmro = gmid / gdsId;
+      var fom = gmid * ftGHz; // GHz / V (speed x power-efficiency)
+      var vstar = 2000.0 / gmid; // mV (effective overdrive V* = 2/(gm/ID))
+      var region = gmid >= 17.0 ? "weak" : (gmid >= 9.5 ? "mod" : "strong");
+      return {
+        ic: ic, jd: jd, cggW: cggW, gmW: gmW, ftGHz: ftGHz,
+        va: va, gdsId: gdsId, gmro: gmro, gmroDb: 20.0 * Math.log10(Math.max(gmro, 1)),
+        fom: fom, vstar: vstar, region: region
+      };
+    }
+
+    var PRESETS = {
+      ep12_m1: { gmid: 10.5, L: 0.50, gm: 50,  ja: "第12回 M1/M2 (50\u00B5S)", en: "Ep12 M1/M2 (50\u00B5S)" },
+      ep12_m6: { gmid: 11.0, L: 0.50, gm: 550, ja: "第12回 2段目 M6 (550\u00B5S)", en: "Ep12 Stage2 M6 (550\u00B5S)" },
+      weak_lp: { gmid: 21.0, L: 0.50, gm: 50,  ja: "超低電力・弱反転", en: "Ultra-Low-Power (Weak)" },
+      strong_hs: { gmid: 7.5, L: 0.15, gm: 500, ja: "高速・強反転 (短L)", en: "High-Speed (Strong, Short L)" }
+    };
+
+    var initKey = PRESETS[presetOpt] ? presetOpt : "ep12_m1";
+    var st = {
+      gmid: PRESETS[initKey].gmid,
+      L:    PRESETS[initKey].L,
+      gm:   PRESETS[initKey].gm
+    };
+
+    var presetBtns = {};
+    var pKeys = ["ep12_m1", "ep12_m6", "weak_lp", "strong_hs"];
+    function applyPreset(key) {
+      var p = PRESETS[key];
+      if (!p) return;
+      st.gmid = p.gmid; st.L = p.L; st.gm = p.gm;
+      slGmid.set(st.gmid); slL.set(st.L); slGm.set(st.gm);
+      for (var k in presetBtns) ui.setBtnActive(presetBtns[k], k === key);
+      draw();
+    }
+    function clearPresetBtns() {
+      for (var k in presetBtns) ui.setBtnActive(presetBtns[k], false);
+    }
+    for (var pi = 0; pi < pKeys.length; pi++) {
+      (function (k) {
+        presetBtns[k] = ui.addButton(L(PRESETS[k].ja, PRESETS[k].en), function () { applyPreset(k); }, k === initKey);
+      })(pKeys[pi]);
+    }
+
+    var slGmid = ui.addSlider({
+      label: L("gm/ID (反転度)", "gm/ID (Inversion)"),
+      min: 5.0, max: 24.0, step: 0.5, value: st.gmid,
+      fmt: function (v) { return fmtNum(v, 1) + " V\u207B\u00B9"; },
+      onInput: function (v) { st.gmid = v; clearPresetBtns(); draw(); }
+    });
+    var slL = ui.addSlider({
+      label: L("チャネル長 L", "Length L"),
+      min: 0.15, max: 1.00, step: 0.05, value: st.L,
+      fmt: function (v) { return fmtNum(v, 2) + " \u00B5m"; },
+      onInput: function (v) { st.L = v; clearPresetBtns(); draw(); }
+    });
+    var slGm = ui.addSlider({
+      label: L("目標 gm", "Target gm"),
+      min: 20, max: 800, step: 10, value: st.gm,
+      fmt: function (v) { return fmtNum(v, 0) + " \u00B5S"; },
+      onInput: function (v) { st.gm = v; clearPresetBtns(); draw(); }
+    });
+
+    function shadeBands(ctx, plot, box) {
+      var x5 = plot.sx(5), x95 = plot.sx(9.5), x17 = plot.sx(17), x24 = plot.sx(24);
+      ctx.save();
+      ctx.fillStyle = "rgba(79, 195, 247, 0.06)";
+      ctx.fillRect(x5, box.y, x95 - x5, box.h);
+      ctx.fillStyle = "rgba(139, 195, 74, 0.08)";
+      ctx.fillRect(x95, box.y, x17 - x95, box.h);
+      ctx.fillStyle = "rgba(255, 183, 77, 0.07)";
+      ctx.fillRect(x17, box.y, x24 - x17, box.h);
+      ctx.restore();
+    }
+
+    function drawMiniChart(ctx, p, cfg, refCurves, activePts, opVal, valStr) {
+      drawPanelFrame(ctx, p, cfg.title, 0);
+      var box = { x: p.x + 42, y: p.y + 25, w: Math.max(80, p.w - 52), h: Math.max(62, p.h - 52) };
+      var plot = createPlot(ctx, box, {
+        xMin: 5, xMax: 24,
+        yMin: cfg.yMin, yMax: cfg.yMax, yLog: !!cfg.yLog,
+        xTicks: [{ v: 5, l: "5" }, { v: 10, l: "10" }, { v: 15, l: "15" }, { v: 20, l: "20" }, { v: 24, l: "24" }],
+        yTicks: cfg.yTicks,
+        xLabel: "gm/ID [V\u207B\u00B9]",
+        yLabel: cfg.yLabel
+      });
+
+      shadeBands(ctx, plot, box);
+
+      // Tiny region watermark along top edge (strong / moderate / weak)
+      if (box.w >= 170) {
+        drawTextClamped(ctx, L("強", "Str"), plot.sx(7.2), box.y + 8, box, { fs: 8.5, color: "rgba(79,195,247,0.7)", align: "center" });
+        drawTextClamped(ctx, L("中反転", "Mod"), plot.sx(13.2), box.y + 8, box, { fs: 8.5, color: "rgba(139,195,74,0.85)", align: "center" });
+        drawTextClamped(ctx, L("弱", "Wk"), plot.sx(20.5), box.y + 8, box, { fs: 8.5, color: "rgba(255,183,77,0.8)", align: "center" });
+      }
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(box.x, box.y, box.w, box.h);
+      ctx.clip();
+
+      // Ghost reference L curves (0.15, 0.50, 1.00 um)
+      for (var ri = 0; ri < refCurves.length; ri++) {
+        var rc = refCurves[ri];
+        var ptsR = rc.pts.map(function (q) { return [plot.sx(q[0]), plot.syClamped(q[1])]; });
+        strokeCurve(ctx, ptsR, rc.color, 1.25, [3, 3]);
+      }
+      // Active L curve
+      var ptsA = activePts.map(function (q) { return [plot.sx(q[0]), plot.syClamped(q[1])]; });
+      strokeCurve(ctx, ptsA, cfg.color, 2.5);
+
+      // Vertical cursor line at current gm/ID
+      var xOp = plot.sx(st.gmid);
+      var yOp = plot.syClamped(opVal);
+      strokeCurve(ctx, [[xOp, box.y], [xOp, box.y + box.h]], "rgba(247, 217, 111, 0.40)", 1.1, [3, 3]);
+      drawDot(ctx, xOp, yOp, 4.5, COL.gold, "rgba(247, 217, 111, 0.28)");
+
+      var placed = [];
+      var bx = xOp > box.x + box.w * 0.55 ? xOp - 44 : xOp + 44;
+      var by = yOp < box.y + 26 ? yOp + 18 : yOp - 16;
+      drawBadge(ctx, valStr, bx, by, box,
+        { color: COL.gold, border: COL.gold, mono: true, fs: 8.8, px: 4.5, py: 2 }, placed);
+      ctx.restore();
+    }
+
+    function draw() {
+      var sc = setupCanvas(ui.canvas, ui.canvasWrap, 456, 760);
+      var ctx = sc.ctx, W = sc.W, H = sc.H, stacked = sc.stacked;
+
+      var pad = 10, gap = 10;
+      var legH = 20;
+      var topY = pad + legH;
+      var panels;
+      if (stacked) {
+        var ph = Math.floor((H - topY - pad - gap * 3) / 4);
+        panels = [0, 1, 2, 3].map(function (i) {
+          return { x: pad, y: topY + i * (ph + gap), w: W - 2 * pad, h: ph };
+        });
+      } else {
+        var pw = Math.floor((W - 2 * pad - gap) / 2);
+        var ph2 = Math.floor((H - topY - pad - gap) / 2);
+        panels = [
+          { x: pad,            y: topY,            w: pw, h: ph2 },
+          { x: pad + pw + gap, y: topY,            w: W - 2 * pad - gap - pw, h: ph2 },
+          { x: pad,            y: topY + ph2 + gap, w: pw, h: H - topY - pad - gap - ph2 },
+          { x: pad + pw + gap, y: topY + ph2 + gap, w: W - 2 * pad - gap - pw, h: H - topY - pad - gap - ph2 }
+        ];
+      }
+
+      // Top compact legend showing active L vs dashed reference lengths
+      drawLegendRow(ctx, [
+        { label: L("選択 L = " + fmtNum(st.L, 2) + " \u00B5m", "Active L = " + fmtNum(st.L, 2) + " \u00B5m"), color: COL.gold, w: 2.6 },
+        { label: "L=0.15\u00B5m", color: "rgba(239,154,154,0.65)", w: 1.3, dash: [3, 3] },
+        { label: "L=0.50\u00B5m", color: "rgba(79,195,247,0.65)", w: 1.3, dash: [3, 3] },
+        { label: "L=1.00\u00B5m", color: "rgba(179,157,219,0.65)", w: 1.3, dash: [3, 3] }
+      ], pad + 4, pad + 8, W - 2 * pad - 8);
+
+      var xs = [];
+      for (var g = 5.0; g <= 24.01; g += 0.5) xs.push(g);
+      var refLs = [
+        { L: 0.15, color: "rgba(239,154,154,0.50)" },
+        { L: 0.50, color: "rgba(79,195,247,0.50)" },
+        { L: 1.00, color: "rgba(179,157,219,0.50)" }
+      ];
+
+      function sampleCurve(L_val, key) {
+        return xs.map(function (gv) { return [gv, evalGmId(gv, L_val)[key]]; });
+      }
+      function refSet(key) {
+        return refLs.map(function (r) { return { color: r.color, pts: sampleCurve(r.L, key) }; });
+      }
+
+      var cur = evalGmId(st.gmid, st.L);
+      var id_uA = st.gm / st.gmid;        // uS / (V^-1) = uA
+      var w_um = id_uA / cur.jd;          // uA / (uA/um) = um
+      var wl = w_um / st.L;
+
+      // 1) Intrinsic Gain gm*ro
+      drawMiniChart(ctx, panels[0], {
+        title: L("\u2460 固有利得 gm\u00B7ro（大きいほど高利得）", "1. Intrinsic Gain gm\u00B7ro"),
+        yMin: 0, yMax: 240, yLog: false,
+        yTicks: [{ v: 0, l: "0" }, { v: 60, l: "60" }, { v: 120, l: "120" }, { v: 180, l: "180" }, { v: 240, l: "240" }],
+        yLabel: "V/V", color: COL.blue
+      }, refSet("gmro"), sampleCurve(st.L, "gmro"), cur.gmro,
+      fmtNum(cur.gmro, 0) + " (" + fmtNum(cur.gmroDb, 1) + "dB)");
+
+      // 2) Transit frequency fT (log)
+      drawMiniChart(ctx, panels[1], {
+        title: L("\u2461 遷移周波数 fT（高いほど高速）", "2. Transit Frequency fT"),
+        yMin: 0.05, yMax: 30, yLog: true,
+        yTicks: [{ v: 0.1, l: "0.1" }, { v: 1, l: "1" }, { v: 10, l: "10" }],
+        yLabel: "GHz", color: COL.teal
+      }, refSet("ftGHz"), sampleCurve(st.L, "ftGHz"), cur.ftGHz,
+      cur.ftGHz >= 1 ? (fmtNum(cur.ftGHz, 2) + " GHz") : (fmtNum(cur.ftGHz * 1000, 0) + " MHz"));
+
+      // 3) Current density ID/W (log)
+      drawMiniChart(ctx, panels[2], {
+        title: L("\u2462 電流密度 ID/W（幅 W の逆算カギ）", "3. Current Density ID/W"),
+        yMin: 0.03, yMax: 150, yLog: true,
+        yTicks: [{ v: 0.1, l: "0.1" }, { v: 1, l: "1" }, { v: 10, l: "10" }, { v: 100, l: "100" }],
+        yLabel: "\u00B5A/\u00B5m", color: COL.amber
+      }, refSet("jd"), sampleCurve(st.L, "jd"), cur.jd,
+      fmtNum(cur.jd, cur.jd >= 10 ? 1 : 2) + " \u00B5A/\u00B5m");
+
+      // 4) Speed x Power-Efficiency FoM (gm/ID)*fT
+      var activeFomPts = sampleCurve(st.L, "fom");
+      var maxFom = 1;
+      for (var fi = 0; fi < activeFomPts.length; fi++) maxFom = Math.max(maxFom, activeFomPts[fi][1]);
+      var refFom = refSet("fom");
+      var topFom = Math.max(maxFom * 1.25, 16);
+      var fomMax = topFom > 80 ? 140 : (topFom > 35 ? 80 : 32);
+      var fStep = fomMax / 4;
+      drawMiniChart(ctx, panels[3], {
+        title: L("\u2463 電力効率\u00D7速度 FoM = (gm/ID)\u00B7fT", "4. Efficiency \u00D7 Speed FoM"),
+        yMin: 0, yMax: fomMax, yLog: false,
+        yTicks: [0, 1, 2, 3, 4].map(function (k) { return { v: k * fStep, l: String(Math.round(k * fStep)) }; }),
+        yLabel: "GHz/V", color: COL.green
+      }, refFom, activeFomPts, cur.fom,
+      fmtNum(cur.fom, 1) + " GHz/V");
+
+      var regJa = cur.region === "weak" ? "弱反転 (省電力)" : (cur.region === "mod" ? "中反転 (最適帯\u25CE)" : "強反転 (高速)");
+      var regEn = cur.region === "weak" ? "Weak Inv." : (cur.region === "mod" ? "Moderate (Sweet Spot)" : "Strong Inv.");
+      var wStr = w_um >= 100 ? (fmtNum(w_um, 0) + " \u00B5m") : (fmtNum(w_um, w_um >= 10 ? 1 : 2) + " \u00B5m");
+
+      ui.renderMetrics([
+        { label: L("必要電流 ID = gm/(gm/ID)", "Required ID = gm/(gm/ID)"), value: fmtNum(id_uA, id_uA >= 10 ? 1 : 2) + " \u00B5A", state: "ok" },
+        { label: L("自動逆算幅 W = ID/(ID/W)", "Sized Width W = ID/(ID/W)"), value: wStr + " (W/L=" + fmtNum(wl, wl >= 10 ? 0 : 1) + ")", state: w_um > 150 ? "warn" : "ok" },
+        { label: L("固有利得 gm\u00B7ro", "Intrinsic Gain gm\u00B7ro"), value: fmtNum(cur.gmro, 0) + " (" + fmtNum(cur.gmroDb, 1) + " dB)", state: cur.gmroDb >= 30 ? "ok" : "warn" },
+        { label: L("実効 V* = 2/(gm/ID)", "Eff. V* = 2/(gm/ID)"), value: fmtNum(cur.vstar, 0) + " mV \u00B7 " + L(regJa, regEn), state: cur.region === "mod" ? "ok" : "" }
+      ]);
+
+      if (cur.region === "weak") {
+        ui.noteEl.textContent = L(
+          "弱反転（gm/ID = " + fmtNum(st.gmid, 1) + " V⁻¹）：必要な電流はわずか " + fmtNum(id_uA, 2) + " µA と超省電力ですが、電流密度 ID/W が急落するため幅 W が " + wStr + " まで肥大し、fT も " + (cur.ftGHz >= 1 ? fmtNum(cur.ftGHz, 2) + " GHz" : fmtNum(cur.ftGHz * 1000, 0) + " MHz") + " へ低下します。",
+          "Weak inversion (gm/ID = " + fmtNum(st.gmid, 1) + " V⁻¹): tiny bias current (" + fmtNum(id_uA, 2) + " µA), but low current density ID/W inflates width W to " + wStr + " and slows fT down."
+        );
+      } else if (cur.region === "mod") {
+        ui.noteEl.textContent = L(
+          "中反転スイートスポット（gm/ID = " + fmtNum(st.gmid, 1) + " V⁻¹）：右下グラフの FoM = (gm/ID)·fT の山頂付近！ 目標 gm = " + fmtNum(st.gm, 0) + " µS を ID = " + fmtNum(id_uA, 1) + " µA・幅 W = " + wStr + " で無理なく実現し、利得・速度・面積のバランスが最良です。",
+          "Moderate-inversion sweet spot (gm/ID = " + fmtNum(st.gmid, 1) + " V⁻¹): near the peak of the efficiency×speed FoM bell curve! Achieves gm = " + fmtNum(st.gm, 0) + " µS at ID = " + fmtNum(id_uA, 1) + " µA and W = " + wStr + "."
+        );
+      } else {
+        ui.noteEl.textContent = L(
+          "強反転（gm/ID = " + fmtNum(st.gmid, 1) + " V⁻¹）：fT が最大化し幅 W も " + wStr + " と小型になりますが、同じ gm を得るのに ID = " + fmtNum(id_uA, 1) + " µA と電流を多く食い、V* = " + fmtNum(cur.vstar, 0) + " mV のヘッドルームも消費します。カレントミラーや超高速段向き。",
+          "Strong inversion (gm/ID = " + fmtNum(st.gmid, 1) + " V⁻¹): maximum fT and compact width W = " + wStr + ", at the cost of higher current ID = " + fmtNum(id_uA, 1) + " µA and larger overdrive V* = " + fmtNum(cur.vstar, 0) + " mV. Ideal for current mirrors and high-speed stages."
+        );
+      }
+    }
+
+    ui.bindResize(draw);
+    draw();
+  }
+
+  // ===========================================================================
   // 5. Registry & Auto-Boot
   // ===========================================================================
   var DEMOS = {
     spole_bode_lab:    mountSpoleBodeLab,
     sky130_sizer_lab:  mountSky130SizerLab,
     transistor_3d_lab: mountTransistor3dLab,
-    roofline_hbm_lab:  mountRooflineHbmLab
+    roofline_hbm_lab:  mountRooflineHbmLab,
+    gm_id_lab:         mountGmIdLab
   };
 
   function mountOne(host) {
