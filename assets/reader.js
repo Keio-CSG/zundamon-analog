@@ -24,8 +24,8 @@
     seriesStats: "12 Episodes + 2 Side Topics",
     expandAll: "Expand all sections",
     collapseAll: "Collapse all sections",
-    showSections: function (n) { return "Show " + n + " sections"; },
-    hideSections: function (n) { return "Hide " + n + " sections"; },
+    showSections: function (n, c) { return c ? ("Show " + n + " sections & " + c + " columns") : ("Show " + n + " sections"); },
+    hideSections: function (n, c) { return c ? ("Hide " + n + " sections & " + c + " columns") : ("Hide " + n + " sections"); },
     openVideo: "Watch embedded YouTube video inline",
     openVideoHint: "Show player",
     closeVideoHint: "Hide player",
@@ -59,8 +59,8 @@
     seriesStats: "全12回 ＋ 余談2回",
     expandAll: "全回の節をすべて開く",
     collapseAll: "すべて折りたたむ",
-    showSections: function (n) { return "全 " + n + " 節の目次を見る"; },
-    hideSections: function (n) { return "全 " + n + " 節を閉じる"; },
+    showSections: function (n, c) { return c ? ("全 " + n + " 節・コラム " + c + " 本の目次を見る") : ("全 " + n + " 節の目次を見る"); },
+    hideSections: function (n, c) { return c ? ("全 " + n + " 節・コラム " + c + " 本を閉じる") : ("全 " + n + " 節を閉じる"); },
     openVideo: "解説動画をこのページで再生する（YouTube 埋め込み）",
     openVideoHint: "開く",
     closeVideoHint: "閉じる",
@@ -296,9 +296,11 @@
     var tocLinks = [];
 
     if (inlineToc) {
-      var items = inlineToc.querySelectorAll("ol > li > a");
+      var topLis = inlineToc.querySelectorAll("ol > li");
       var list = el("ol", "z-toc-list");
-      items.forEach(function (a, idx) {
+      topLis.forEach(function (srcLi, idx) {
+        var a = srcLi.querySelector(":scope > a") || srcLi.querySelector("a");
+        if (!a) return;
         var li = el("li");
         var link = el("a", "z-toc-link", { href: a.getAttribute("href") });
         var num = el("span", "z-toc-no");
@@ -310,14 +312,31 @@
         li.appendChild(link);
         list.appendChild(li);
         tocLinks.push({ id: (a.getAttribute("href") || "").split("#")[1] || "", el: link, idx: idx + 1 });
+
+        var subCols = srcLi.querySelectorAll(".z-toc-subcol > a");
+        subCols.forEach(function (ca) {
+          var cli = el("li", "z-toc-hist-item");
+          var clink = el("a", "z-toc-link z-toc-hist", { href: ca.getAttribute("href") });
+          var ico = el("span", "z-toc-hist-ico", { "aria-hidden": "true" });
+          ico.textContent = "📜";
+          var clabel = el("span", "z-toc-txt");
+          var clone = ca.cloneNode(true);
+          var pill = clone.querySelector(".z-toc-hist-pill");
+          if (pill) pill.parentNode.removeChild(pill);
+          clabel.textContent = (clone.textContent || "").trim();
+          clink.appendChild(ico);
+          clink.appendChild(clabel);
+          cli.appendChild(clink);
+          list.appendChild(cli);
+          tocLinks.push({ id: (ca.getAttribute("href") || "").split("#")[1] || "", el: clink, idx: idx + 1, isCol: true });
+        });
       });
       panelToc.appendChild(list);
 
-      // Wrap inline TOC on mobile into clean collapsible <details> so mobile gets to Section 1 fast
-      if (items.length > 0) {
+      if (topLis.length > 0) {
         var tocFold = el("details", "z-toc-fold");
         var tocSum = el("summary", "z-toc-fold-sum");
-        tocSum.textContent = T.tocInlineToggle(items.length);
+        tocSum.textContent = T.tocInlineToggle(topLis.length);
         tocFold.appendChild(tocSum);
         inlineToc.parentNode.insertBefore(tocFold, inlineToc);
         tocFold.appendChild(inlineToc);
@@ -426,7 +445,8 @@
       if (e.key === "Escape" && sidebar.classList.contains("is-open")) setDrawer(false);
     });
 
-    // Scrollspy for sections
+    // Scrollspy for sections & history columns in DOM order
+    var spyTargets = Array.prototype.slice.call(article.querySelectorAll("section.sec[id], aside.z-history-card[id]"));
     var totalSecs = sections.length;
     var activeId = "";
     function setActiveSection(id) {
@@ -450,16 +470,16 @@
       if (totalSecs > 0) sbProg.textContent = T.progressOf(activeIdx, totalSecs);
     }
 
-    if (totalSecs > 0) {
+    if (spyTargets.length > 0) {
       sbProg.textContent = T.progressOf(1, totalSecs);
       var spyTick = false;
       function updateSpy() {
         spyTick = false;
         var threshold = Math.max(120, window.innerHeight * 0.28);
-        var current = sections[0];
-        for (var i = 0; i < sections.length; i++) {
-          if (sections[i].getBoundingClientRect().top <= threshold) {
-            current = sections[i];
+        var current = spyTargets[0];
+        for (var i = 0; i < spyTargets.length; i++) {
+          if (spyTargets[i].getBoundingClientRect().top <= threshold) {
+            current = spyTargets[i];
           } else {
             break;
           }
@@ -687,14 +707,15 @@
       var chs = item.querySelector("ol.chs");
       if (chs) {
         var count = chs.querySelectorAll("li").length;
+        var colCount = chs.querySelectorAll(".z-toc-subcol").length;
         var det = el("details", "z-chs-fold");
         var sum = el("summary", "z-chs-sum");
-        sum.textContent = T.showSections(count);
+        sum.textContent = T.showSections(count, colCount);
         det.appendChild(sum);
         chs.parentNode.insertBefore(det, chs);
         det.appendChild(chs);
         det.addEventListener("toggle", function () {
-          sum.textContent = det.open ? T.hideSections(count) : T.showSections(count);
+          sum.textContent = det.open ? T.hideSections(count, colCount) : T.showSections(count, colCount);
         });
         allFolds.push(det);
       }

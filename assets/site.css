@@ -237,6 +237,35 @@ html[lang="en"] .bubble { overflow-wrap: break-word; }
 .z-toc-link.is-active .z-toc-no { color: var(--zunda-ink); }
 .z-toc-txt { min-width: 0; }
 .z-toc-txt .sym { font-family: inherit; font-size: 0.96em; }
+.z-toc-link.z-toc-hist {
+  padding: 0.34rem 0.55rem 0.34rem 1.05rem;
+  font-size: 0.77rem; line-height: 1.42; color: #3D5278;
+  background: rgba(246, 241, 229, 0.52);
+  border-left: 3px solid rgba(61, 82, 120, 0.28);
+  margin: 1px 0 3px;
+}
+.z-toc-link.z-toc-hist:hover {
+  background: #F4EFE1; color: #223352; border-left-color: #3D5278;
+}
+.z-toc-link.z-toc-hist.is-active {
+  background: #EAE4D3; color: #1F3254; border-left-color: #3D5278; font-weight: 700;
+}
+.z-toc-hist-ico { font-size: 0.78rem; flex-shrink: 0; }
+.z-toc-subcol {
+  margin: 0.16rem 0 0.24rem 0.1rem;
+  line-height: 1.5;
+}
+.z-toc-subcol a {
+  display: inline-flex; align-items: baseline; gap: 0.38rem;
+  font-size: 0.84em; color: #35496E !important; text-decoration: none;
+}
+.z-toc-subcol a:hover { color: #1E3154 !important; text-decoration: underline; }
+.z-toc-hist-pill {
+  display: inline-block; flex-shrink: 0;
+  font-family: var(--font-head); font-weight: 700; font-size: 0.74em;
+  padding: 0.04rem 0.45rem; border-radius: 999px;
+  background: #ECE5D5; color: #3D5278; border: 1px solid #D4C8AE;
+}
 
 .z-sb-group-h {
   font-family: var(--font-head); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em;
@@ -600,7 +629,8 @@ body.is-index section.index {
 
 /* ---- Razavi スタイル標準回路図カード（白紙教科書フレーム） ---- */
 .z-razavi-fig {
-  margin: 1.5rem auto 1.7rem; padding: 0.85rem 0.9rem 0.8rem;
+  max-width: 100% !important;
+  margin: 1.5rem auto 1.7rem; padding: 0.65rem 0.6rem 0.7rem;
   background: #FFFFFF; border: 1.5px solid var(--line-strong);
   border-top: 3.5px solid var(--zunda-ink);
   border-radius: 14px; box-shadow: var(--shadow-md);
@@ -632,7 +662,8 @@ body.is-index section.index {
 }
 .z-razavi-fig .z-zoom-pill { color: var(--zunda-ink); opacity: 0.88; }
 .z-razavi-fig .z-razavi-desc { flex: 1 1 280px; color: var(--muted); }
-.z-lb-stage.is-paper { background: #FFFFFF; padding: 0.75rem; }
+.z-lb-stage.is-paper { background: #FFFFFF; padding: 0.75rem; place-items: start center; }
+.z-lb-stage.is-paper .z-lb-img { max-height: none; width: min(1040px, 100%); height: auto; }
 
 /* ---- 教科書リファレンスカード（公式・比較表・設計のツボ） ---- */
 .z-ref-card {
@@ -696,6 +727,7 @@ body.is-index section.index {
 /* ---- 歴史コラム・小話カード（温かみのある書庫風ノート） ---- */
 .z-history-card {
   width: 100%;
+  scroll-margin-top: calc(var(--topbar-h) + 18px);
   margin: 1.45rem auto 1.65rem;
   padding: 1.05rem 1.25rem 1.12rem;
   background: linear-gradient(180deg, #FBF8F1 0%, #F6F1E5 100%);
