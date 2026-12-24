@@ -19,6 +19,10 @@
   --metan-ink: #A3336B;
   --metan-tint: #FDEEF5;
   --metan-soft: #FFF8FB;
+  --tsumugi: #D98A1A;
+  --tsumugi-ink: #9A5800;
+  --tsumugi-tint: #FFF3D4;
+  --tsumugi-soft: #FFFBF0;
   --link: #29643A;
   --focus: #1F6FD1;
   --shadow-sm: 0 2px 10px rgba(28, 42, 22, 0.05);
@@ -321,6 +325,7 @@ body.is-index section.index {
 }
 .cast li.metan { background: var(--metan-soft); border-color: rgba(222, 114, 166, 0.42); }
 .cast li.zundamon { background: var(--zunda-soft); border-color: rgba(124, 179, 66, 0.45); }
+.cast li.tsumugi { background: var(--tsumugi-soft); border-color: rgba(217, 138, 26, 0.48); }
 .cast .face { width: 28px; height: 28px; font-size: 0.86rem; }
 
 .z-hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem 0.9rem; margin-top: 1.25rem; }
@@ -533,6 +538,7 @@ body.is-index section.index {
 }
 .metan .face { background: linear-gradient(135deg, #E87CB2, #C9528E); }
 .zundamon .face { background: linear-gradient(135deg, #8BC34A, #5B9222); }
+.tsumugi .face { background: linear-gradient(135deg, #F2A52C, #C47108); }
 .say.cont .face { background: transparent; box-shadow: none; height: 1px; }
 
 .bubble {
@@ -550,6 +556,21 @@ body.is-index section.index {
   background: var(--zunda-soft);
   border-color: rgba(124, 179, 66, 0.34);
   border-right: 3.5px solid var(--zunda);
+}
+.say.tsumugi .bubble {
+  background: var(--tsumugi-soft);
+  border: 1.5px solid rgba(217, 138, 26, 0.42);
+  border-left: 4px solid var(--tsumugi);
+  box-shadow: 0 3px 12px rgba(154, 88, 0, 0.07);
+}
+.say.tsumugi.left:not(.cont) .bubble::before {
+  border-left-color: var(--tsumugi); border-bottom-color: var(--tsumugi);
+}
+.tsumugi .who { color: var(--tsumugi-ink); }
+.say.tsumugi .bubble strong { background: linear-gradient(transparent 68%, rgba(242, 165, 44, 0.30) 68%); }
+.z-tk-pill {
+  font-size: 0.68rem; font-weight: 700; color: #fff; background: var(--tsumugi-ink);
+  border-radius: 999px; padding: 0.04rem 0.52rem; line-height: 1.55; letter-spacing: 0.03em;
 }
 /* 連投時は内側の角を少し落ち着かせてまとまり感を出す */
 .say.metan.cont .bubble { border-top-left-radius: 7px; }
