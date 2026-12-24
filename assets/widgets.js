@@ -247,7 +247,7 @@
 
   function vfmt(v) { return M.fmtV(v) + " V"; }
 
-  // ---- ① 測定回路 ---------------------------------------------------------------
+  // ---- ① 測定回路 + 連動 I-V 特性グラフ ----------------------------------------
   function bench(root, S, init, uid) {
     var st = stage(root);
     var s = svg("svg", { viewBox: "0 0 400 262", "class": "w-svg w-svg-c", role: "img", color: C.wire,
@@ -271,12 +271,91 @@
     text(s, 348, Y - 6, "V_{DS}", { anchor: "start", fs: 14, fill: C.vds });
     var tVds = text(s, 348, Y + 14, "", { anchor: "start", fs: 13, fill: C.vds, cls: "mono" });
 
+    // 右側：スライダーにリアルタイム連動する I-V 特性グラフ
+    var gPlot = svg("svg", { viewBox: "0 0 400 262", "class": "w-svg w-svg-g2", role: "img",
+      "aria-label": tr("測定回路に連動する I–V 特性グラフ。スライダーに合わせて曲線と動作点が動く") }, st);
+    var plotLayer = svg("g", {}, gPlot);
+    var box = { x: 58, y: 28, w: 312, h: 194 };
+    var vgsList = S.VGS_LIST || [0.6, 0.8, 1.0, 1.2];
+    var vgsMax = Math.max.apply(null, vgsList);
+    var vdsMax = S.VDS_MAX || 1.8;
+    var topId = 0;
+    vgsList.forEach(function (g) { topId = Math.max(topId, M.drainCurrent(vdsMax, g)); });
+    var linInfo = niceMax(topId, 4);
+    var linStep = linInfo.step;
+    var linYMax = topId / linInfo.max > 0.86 ? linInfo.max + linStep : linInfo.max;
+    var logYR = [
+      Math.floor(Math.log10(M.drainCurrent(vdsMax, 0) * 1e-3)),
+      Math.ceil(Math.log10(M.drainCurrent(vdsMax, vgsMax) * 1e-3))
+    ];
+
     var panel = h("div", { "class": "w-panel" }, root);
-    var vgsMax = Math.max.apply(null, S.VGS_LIST);
+    var modeSel = segmented(panel, uid + "-mode", tr("特性"), [
+      ["id_vds", hs("I_{D}–V_{DS}")],
+      ["id_vgs", hs("I_{D}–V_{GS}")],
+      ["id_vgs_log", hs("I_{D}–V_{GS}") + tr("（対数）")]
+    ], init.mode || "id_vds");
     var inG = slider(panel, uid + "-vgs", hs("V_{GS}"), 0, vgsMax, 0.01, init.vgs, vfmt, C.vgs);
-    var inD = slider(panel, uid + "-vds", hs("V_{DS}"), 0, S.VDS_MAX, 0.01, init.vds, vfmt, C.vds);
+    var inD = slider(panel, uid + "-vds", hs("V_{DS}"), 0, vdsMax, 0.01, init.vds, vfmt, C.vds);
     var ro = readouts(panel, [["id", hs("I_{D}")], ["vov", hs("V_{GS} − V_{th}")]]);
     var setRegion = chip(panel);
+
+    var P, activeCurve, kneeDot, bmark, crossX, crossY, dot, tdotBg, tdot, tBadge, tZeroNote;
+
+    function buildPlot() {
+      while (plotLayer.firstChild) plotLayer.removeChild(plotLayer.firstChild);
+      var mode = modeSel.value();
+      kneeDot = null; bmark = null; tZeroNote = null;
+
+      if (mode === "id_vds") {
+        P = new Plot(plotLayer, box, [0, vdsMax], [0, linYMax], { ystep: linStep, xlabel: "V_{DS} [V]", ylabel: "I_{D} [mA]" });
+        // 背景リファレンス曲線群（VGS_LIST）
+        vgsList.forEach(function (g) {
+          svg("path", { d: P.path(function (v) { return M.drainCurrent(v, g); }, 0, vdsMax, 120),
+            fill: "none", stroke: "var(--screen-muted)", "stroke-width": 1.2, opacity: 0.28 }, plotLayer);
+          text(plotLayer, box.x + box.w + 4, P.sy(M.drainCurrent(vdsMax, g)) + 3, M.fmtV(g, 1) + "V",
+            { anchor: "start", fs: 9.5, fill: "var(--screen-muted)", cls: "mono", opacity: 0.65 });
+        });
+        // 線形／飽和の境界（VDS = VGS - Vth）
+        var vovMax = Math.max(0, vgsMax - DEV.VTH);
+        svg("path", { d: P.path(function (v) { return M.drainCurrent(v, v + DEV.VTH); }, 0, vovMax, 80),
+          fill: "none", stroke: "var(--screen-fg)", "stroke-width": 1.3, "stroke-dasharray": "3 4", opacity: 0.65 }, plotLayer);
+        text(plotLayer, P.sx(vovMax * 0.42), box.y + 14, tr("線形"), { anchor: "middle", fs: 11, fill: "var(--screen-muted)" });
+        text(plotLayer, P.sx((vovMax + vdsMax) * 0.48), box.y + 14, tr("飽和"), { anchor: "middle", fs: 11, fill: "var(--screen-muted)" });
+        activeCurve = svg("path", { fill: "none", stroke: C.vgs, "stroke-width": 2.8, "stroke-linecap": "round" }, plotLayer);
+        bmark = line(plotLayer, 0, box.y + box.h - 4, 0, box.y + box.h + 4, { stroke: "var(--screen-fg)", w: 1.8 });
+        kneeDot = svg("circle", { r: 3.2, fill: "var(--screen)", stroke: "var(--screen-fg)", "stroke-width": 1.4 }, plotLayer);
+      } else {
+        var isLog = mode === "id_vgs_log";
+        P = new Plot(plotLayer, box, [0, vgsMax], isLog ? logYR : [0, linYMax], {
+          log: isLog, ystep: isLog ? undefined : linStep, xlabel: "V_{GS} [V]", ylabel: isLog ? tr("I_{D}（対数軸）") : "I_{D} [mA]"
+        });
+        var xv = P.sx(DEV.VTH);
+        if (isLog) {
+          svg("rect", { x: box.x, y: box.y, width: xv - box.x, height: box.h, fill: C.id, opacity: 0.08 }, plotLayer);
+          text(plotLayer, box.x + 5, box.y + 14, tr("サブスレッショルド"), { fs: 10, fill: C.id });
+        }
+        line(plotLayer, xv, box.y, xv, box.y + box.h, { stroke: "var(--screen-fg)", w: 1.2, dash: "3 4", opacity: 0.75 });
+        text(plotLayer, isLog ? xv - 5 : xv + 5, box.y + (isLog ? 30 : 14), "V_{th} = " + vfmt(DEV.VTH),
+          { fs: 10.5, anchor: isLog ? "end" : "start", fill: "var(--screen-fg)" });
+        // 最大 VDS の飽和包絡線（背景リファレンス）
+        svg("path", { d: P.path(function (g) { var i = M.drainCurrent(vdsMax, g); return isLog ? i * 1e-3 : i; }, 0, vgsMax, 120),
+          fill: "none", stroke: "var(--screen-muted)", "stroke-width": 1.2, "stroke-dasharray": "4 3", opacity: 0.35 }, plotLayer);
+        activeCurve = svg("path", { fill: "none", stroke: C.vds, "stroke-width": 2.8, "stroke-linecap": "round" }, plotLayer);
+        if (isLog) {
+          tZeroNote = text(plotLayer, box.x + box.w * 0.5, box.y + box.h * 0.55, "",
+            { anchor: "middle", fs: 11, fill: "var(--screen-muted)", cls: "mono" });
+        }
+      }
+
+      crossX = line(plotLayer, box.x, box.y + box.h, box.x, box.y + box.h, { stroke: C.vds, w: 1.2, dash: "2 3", opacity: 0.55 });
+      crossY = line(plotLayer, box.x, box.y + box.h, box.x, box.y + box.h, { stroke: C.id, w: 1.2, dash: "2 3", opacity: 0.55 });
+      dot = svg("circle", { r: 5.5, fill: C.id, stroke: "var(--screen)", "stroke-width": 1.8 }, plotLayer);
+      tdotBg = svg("rect", { rx: 4, ry: 4, fill: "var(--screen)", opacity: 0.86 }, plotLayer);
+      tdot = text(plotLayer, 0, 0, "", { fs: 11.5, fill: C.id, cls: "mono" });
+      tBadge = text(plotLayer, box.x + box.w, box.y - 10, "", { anchor: "end", fs: 11, cls: "mono" });
+      upd();
+    }
 
     function upd() {
       var vgs = Number(inG.value), vds = Number(inD.value);
@@ -289,10 +368,71 @@
       ch.setAttribute("stroke", r === "cutoff" ? "none" : C.ch);
       chOff.setAttribute("stroke", r === "cutoff" ? C.off : "none");
       setRegion(r);
+
+      var mode = modeSel.value();
+      var px, py;
+      if (mode === "id_vds") {
+        activeCurve.setAttribute("d", P.path(function (v) { return M.drainCurrent(v, vgs); }, 0, vdsMax, 160));
+        activeCurve.setAttribute("stroke", r === "cutoff" ? "var(--c-cut)" : C.vgs);
+        var vov = vgs - DEV.VTH;
+        var showKnee = vov > 0 && vov <= vdsMax;
+        if (kneeDot && bmark) {
+          if (showKnee) {
+            var kx = P.sx(vov), ky = P.sy(M.drainCurrent(vov, vgs));
+            kneeDot.setAttribute("cx", kx); kneeDot.setAttribute("cy", ky); kneeDot.style.display = "";
+            bmark.setAttribute("x1", kx); bmark.setAttribute("x2", kx); bmark.style.display = "";
+          } else {
+            kneeDot.style.display = "none";
+            bmark.style.display = "none";
+          }
+        }
+        px = P.sx(vds); py = P.sy(id);
+        crossX.setAttribute("stroke", C.vds);
+        setText(tBadge, "V_{GS} = " + vfmt(vgs), 11);
+        tBadge.setAttribute("fill", r === "cutoff" ? "var(--c-cut)" : C.vgs);
+      } else {
+        var isLog = mode === "id_vgs_log";
+        if (isLog && vds < 1e-9) {
+          activeCurve.setAttribute("d", "M" + box.x + "," + (box.y + box.h) + "L" + (box.x + box.w) + "," + (box.y + box.h));
+          activeCurve.setAttribute("stroke-dasharray", "4 4");
+          if (tZeroNote) setText(tZeroNote, "V_{DS} = 0 V (I_{D} = 0)", 11);
+        } else {
+          activeCurve.setAttribute("d", P.path(function (g) { var i = M.drainCurrent(vds, g); return isLog ? i * 1e-3 : i; }, 0, vgsMax, 160));
+          activeCurve.removeAttribute("stroke-dasharray");
+          if (tZeroNote) tZeroNote.textContent = "";
+        }
+        px = P.sx(vgs); py = P.sy(isLog ? id * 1e-3 : id);
+        crossX.setAttribute("stroke", C.vgs);
+        setText(tBadge, "V_{DS} = " + vfmt(vds), 11);
+        tBadge.setAttribute("fill", C.vds);
+      }
+
+      crossX.setAttribute("x1", px); crossX.setAttribute("y1", py);
+      crossX.setAttribute("x2", px); crossX.setAttribute("y2", box.y + box.h);
+      crossY.setAttribute("x1", box.x); crossY.setAttribute("y1", py);
+      crossY.setAttribute("x2", px); crossY.setAttribute("y2", py);
+      dot.setAttribute("cx", px); dot.setAttribute("cy", py);
+
+      var lbl = M.fmtCurrent(id);
+      var right = px < box.x + box.w * 0.58;
+      var above = py > box.y + 44;
+      var tx = right ? px + 9 : px - 9;
+      var ty = above ? py - 9 : py + 17;
+      tdot.setAttribute("x", tx);
+      tdot.setAttribute("y", ty);
+      tdot.setAttribute("text-anchor", right ? "start" : "end");
+      tdot.textContent = lbl;
+      var bw = Math.max(46, lbl.length * 7.2 + 8), bh = 16;
+      tdotBg.setAttribute("x", right ? tx - 4 : tx - bw + 4);
+      tdotBg.setAttribute("y", ty - 12);
+      tdotBg.setAttribute("width", bw);
+      tdotBg.setAttribute("height", bh);
     }
+
+    modeSel.on(buildPlot);
     inG.addEventListener("input", upd);
     inD.addEventListener("input", upd);
-    upd();
+    buildPlot();
   }
 
   // ---- ② ID–VGS 特性 -------------------------------------------------------------

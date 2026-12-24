@@ -845,11 +845,11 @@ body.is-index section.index {
 }
 .w-title { font-family: var(--font-head); font-weight: 700; font-size: 1.02rem; }
 .w-title .sym { font-family: inherit; }
-.w-stage { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem 1rem; }
+.w-stage { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.5rem 1rem; }
 .w-svg { display: block; width: 100%; height: auto; font-family: var(--font-body); }
 .w-svg-c { max-width: 400px; flex: 1 1 260px; }
 .w-svg-g { max-width: 540px; flex: 1 1 300px; }
-.w-svg-g2 { max-width: 380px; flex: 1 1 260px; }
+.w-svg-g2 { max-width: 400px; flex: 1 1 260px; }
 .w-svg .mono { font-family: var(--font-mono); }
 .w-panel {
   margin-top: 0.65rem; padding: 0.8rem 0.95rem; background: var(--screen-panel); border-radius: 9px;
