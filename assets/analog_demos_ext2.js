@@ -2675,6 +2675,342 @@
   }
 
   // ===========================================================================
+  // WIDGET 6: tau_scaling_lab (Ex 03 — 3D Hybrid Bonding Gear Ratio, P=αCV²f & W2W Yield)
+  // ===========================================================================
+  function mountTauScalingLab(host, presetOpt, EN) {
+    var L = function (ja, en) { return EN ? en : ja; };
+
+    var PRESETS = {
+      npu: {
+        ja: "NPU 4コア並列 (1.5µm / 0.55V)",
+        en: "NPU 4-Core Parallel (1.5µm / 0.55V)",
+        pitch: 1.5, vdd: 0.55, areaRatio: 1.70, dieYield: 85
+      },
+      gpu: {
+        ja: "GPU ゲーム負荷 (1.5µm / 0.60V)",
+        en: "GPU Gaming Load (1.5µm / 0.60V)",
+        pitch: 1.5, vdd: 0.60, areaRatio: 0.96, dieYield: 85
+      },
+      dsp_trap: {
+        ja: "1世代目DSPの罠 (面積0.60×)",
+        en: "Gen-1 DSP Thermal Trap (Area 0.60×)",
+        pitch: 1.5, vdd: 0.78, areaRatio: 0.60, dieYield: 85
+      },
+      cpu: {
+        ja: "CPU 重負荷 (1.5µm / 1.00V)",
+        en: "CPU Heavy Load (1.5µm / 1.00V)",
+        pitch: 1.5, vdd: 1.00, areaRatio: 0.78, dieYield: 85
+      },
+      birdcage: {
+        ja: "粗い接合 10µm（鳥かご配線）",
+        en: "Coarse 10µm Pitch (Birdcage Routing)",
+        pitch: 10.0, vdd: 0.85, areaRatio: 1.00, dieYield: 92
+      }
+    };
+
+    var initKey = PRESETS[presetOpt] ? presetOpt : "npu";
+    var st = {
+      preset: initKey,
+      pitch: PRESETS[initKey].pitch,
+      vdd: PRESETS[initKey].vdd,
+      areaRatio: PRESETS[initKey].areaRatio,
+      dieYield: PRESETS[initKey].dieYield
+    };
+
+    var ui = buildShell(host, {
+      titleJa: "3D ハイブリッド接合（ギア比・鳥かご配線）＆ 電力密度・W2W 歩留まりシミュレータ",
+      titleEn: "3D Hybrid-Bonding Gear Ratio, Power Density & W2W Yield Simulator"
+    }, EN);
+
+    var pBtns = {};
+    var pKeys = ["npu", "gpu", "dsp_trap", "cpu", "birdcage"];
+    for (var i = 0; i < pKeys.length; i++) {
+      (function (k) {
+        pBtns[k] = ui.addButton(L(PRESETS[k].ja, PRESETS[k].en), function () {
+          st.preset = k;
+          st.pitch = PRESETS[k].pitch;
+          st.vdd = PRESETS[k].vdd;
+          st.areaRatio = PRESETS[k].areaRatio;
+          st.dieYield = PRESETS[k].dieYield;
+          slPitch.set(st.pitch);
+          slVdd.set(st.vdd);
+          slArea.set(st.areaRatio);
+          slYield.set(st.dieYield);
+          syncPresetBtns();
+          draw();
+        }, k === initKey);
+      })(pKeys[i]);
+    }
+
+    function syncPresetBtns() {
+      for (var j = 0; j < pKeys.length; j++) {
+        ui.setBtnActive(pBtns[pKeys[j]], pKeys[j] === st.preset);
+      }
+    }
+
+    var slPitch = ui.addSlider({
+      label: L("縦柱ピッチ (µm)", "Bond Pitch (µm)"),
+      min: 0.72, max: 10.0, step: 0.02, value: st.pitch,
+      fmt: function (v) { return fmtNum(v, 2) + " µm"; },
+      onInput: function (v) { st.pitch = v; st.preset = ""; syncPresetBtns(); draw(); }
+    });
+    var slVdd = ui.addSlider({
+      label: L("動作電圧 V_DD (V)", "Supply V_DD (V)"),
+      min: 0.50, max: 1.05, step: 0.01, value: st.vdd,
+      fmt: function (v) { return fmtNum(v, 2) + " V"; },
+      onInput: function (v) { st.vdd = v; st.preset = ""; syncPresetBtns(); draw(); }
+    });
+    var slArea = ui.addSlider({
+      label: L("投影面積比 (対2D)", "Footprint Ratio"),
+      min: 0.55, max: 1.80, step: 0.02, value: st.areaRatio,
+      fmt: function (v) { return fmtNum(v, 2) + "×"; },
+      onInput: function (v) { st.areaRatio = v; st.preset = ""; syncPresetBtns(); draw(); }
+    });
+    var slYield = ui.addSlider({
+      label: L("単層ダイ歩留まり", "Single-Die Yield"),
+      min: 65, max: 96, step: 1, value: st.dieYield,
+      fmt: function (v) { return fmtNum(v, 0) + "%"; },
+      onInput: function (v) { st.dieYield = v; st.preset = ""; syncPresetBtns(); draw(); }
+    });
+
+    function compute() {
+      var mPitch = 0.72; // 720 nm horizontal routing pitch
+      var gear = st.pitch / mPitch;
+      var viaDensityK = 1000.0 / (st.pitch * st.pitch); // k-vias / mm^2
+      // Wire length factor relative to 2D baseline:
+      // At gear <= 2.5, folding cuts long wires (~0.62x avg C_eff); at large gear, birdcage detour adds overhead.
+      var detour = Math.max(0, (gear - 2.5) * 0.042);
+      var wireFactor = clamp(0.62 + detour, 0.55, 1.35);
+      // Relative dynamic power P / P_2D = wireFactor * (Vdd / 0.85)^2
+      var vRef = 0.85;
+      var vFactor = (st.vdd / vRef) * (st.vdd / vRef);
+      var relPower = wireFactor * vFactor;
+      // Power density ratio relative to 2D baseline = relPower / footprintRatio
+      var relDensity = relPower / st.areaRatio;
+      // Composite W2W yield = Y_die^2 * Y_bond (0.95)
+      var ySingle = st.dieYield / 100.0;
+      var yW2W = ySingle * ySingle * 0.95;
+      var yD2W = ySingle * 0.97; // KGD pre-tested
+      return {
+        gear: gear,
+        viaDensityK: viaDensityK,
+        wireFactor: wireFactor,
+        relPower: relPower,
+        relDensity: relDensity,
+        yW2W: yW2W,
+        yD2W: yD2W
+      };
+    }
+
+    function draw() {
+      var res = compute();
+      var sc = setupCanvas(ui.canvas, ui.canvasWrap, 290, 490);
+      var ctx = sc.ctx;
+      var panels = splitTwoPanels(sc.W, sc.H, sc.stacked, 0.52, 0.50);
+      var pL = panels[0];
+      var pR = panels[1];
+
+      // --- Left Panel: 3D Cross-section & Gear Ratio / Birdcage Visualization ---
+      drawPanelFrame(ctx, pL, L("縦柱ピッチと「鳥かご配線」断面", "Bond Pitch & Routing Detour Cross-Section"));
+      var lx = pL.x + 14;
+      var lw = pL.w - 28;
+      var topY = pL.y + 42;
+      var tierH = 42;
+      var gapH = 66;
+      var botY = topY + tierH + gapH;
+
+      // Top & Bottom active silicon tiers
+      roundRect(ctx, lx, topY, lw, tierH, 6);
+      ctx.fillStyle = "rgba(79,195,247,0.16)";
+      ctx.fill();
+      ctx.strokeStyle = COL.blue;
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      drawTextClamped(ctx, L("上層ダイ（ロジック半分）", "Top Die (Folded Logic)"), lx + lw * 0.5, topY + tierH * 0.5, { x: lx, y: topY, w: lw, h: tierH }, { fs: 10.5, weight: "700", color: COL.blue, align: "center" });
+
+      roundRect(ctx, lx, botY, lw, tierH, 6);
+      ctx.fillStyle = "rgba(128,203,196,0.16)";
+      ctx.fill();
+      ctx.strokeStyle = COL.teal;
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      drawTextClamped(ctx, L("下層ダイ（ロジック半分）", "Bottom Die (Folded Logic)"), lx + lw * 0.5, botY + tierH * 0.5, { x: lx, y: botY, w: lw, h: tierH }, { fs: 10.5, weight: "700", color: COL.teal, align: "center" });
+
+      // Number of pillars shown inversely scales with pitch
+      var nPillars = clamp(Math.round(14 / Math.sqrt(st.pitch)), 2, 16);
+      var stepX = lw / (nPillars + 1);
+      var pillarW = clamp(Math.round(stepX * 0.24), 4, 14);
+      var isDirect = res.gear < 3.0;
+      var viaCol = isDirect ? COL.gold : (res.gear < 6.5 ? COL.amber : COL.coral);
+
+      // Draw Cu-Cu pillars
+      for (var k = 1; k <= nPillars; k++) {
+        var cx = lx + k * stepX;
+        ctx.fillStyle = viaCol;
+        ctx.fillRect(cx - pillarW * 0.5, topY + tierH + 6, pillarW, gapH - 12);
+        // Bonding seam line
+        ctx.strokeStyle = COL.bg;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(cx - pillarW * 0.5 - 1, topY + tierH + gapH * 0.5);
+        ctx.lineTo(cx + pillarW * 0.5 + 1, topY + tierH + gapH * 0.5);
+        ctx.stroke();
+      }
+
+      // Draw signal routing path from a logic cell on top-left to bottom-left
+      var cellX = lx + lw * 0.23;
+      // Find nearest pillar to cellX
+      var bestX = lx + stepX;
+      var bestDist = 1e9;
+      for (var m = 1; m <= nPillars; m++) {
+        var px = lx + m * stepX;
+        if (Math.abs(px - cellX) < bestDist) {
+          bestDist = Math.abs(px - cellX);
+          bestX = px;
+        }
+      }
+      ctx.save();
+      ctx.strokeStyle = isDirect ? COL.green : COL.red;
+      ctx.lineWidth = 2.4;
+      ctx.setLineDash(isDirect ? [] : [4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(cellX, topY + tierH - 4);
+      ctx.lineTo(cellX, topY + tierH + 5);
+      ctx.lineTo(bestX, topY + tierH + 5);
+      ctx.lineTo(bestX, botY - 5);
+      ctx.lineTo(cellX, botY - 5);
+      ctx.lineTo(cellX, botY + 4);
+      ctx.stroke();
+      ctx.restore();
+
+      // Status caption inside left panel
+      var capY = botY + tierH + 18;
+      var gearStatus = isDirect
+        ? L("直通階段モード（ギア比 " + fmtNum(res.gear, 1) + "× < 3）", "Direct Staircase (Gear " + fmtNum(res.gear, 1) + "× < 3)")
+        : L("鳥かご迂回発生（ギア比 " + fmtNum(res.gear, 1) + "×）", "Birdcage Detour (Gear " + fmtNum(res.gear, 1) + "×)");
+      drawTextClamped(ctx, gearStatus, lx + lw * 0.5, capY, { x: pL.x, y: capY - 10, w: pL.w, h: 20 }, { fs: 11, weight: "700", color: isDirect ? COL.green : COL.coral, align: "center" });
+
+      var subCap = L("縦柱密度：" + fmtNum(res.viaDensityK, res.viaDensityK >= 100 ? 0 : 1) + " 千本/mm²（6µm比 " + fmtNum(36 / (st.pitch * st.pitch), 1) + "倍）",
+                     "Via density: " + fmtNum(res.viaDensityK, res.viaDensityK >= 100 ? 0 : 1) + "k /mm² (" + fmtNum(36 / (st.pitch * st.pitch), 1) + "× vs 6µm)");
+      drawTextClamped(ctx, subCap, lx + lw * 0.5, capY + 20, { x: pL.x, y: capY + 10, w: pL.w, h: 20 }, { fs: 9.8, mono: true, color: COL.muted, align: "center" });
+
+      // --- Right Panel: Relative Power, Power Density & W2W Yield Bars ---
+      drawPanelFrame(ctx, pR, L("電力・発熱密度・歩留まり（対2D基準）", "Power, Thermal Density & W2W Yield"));
+      var rx = pR.x + 14;
+      var rw = pR.w - 28;
+      var bars = [
+        {
+          lbl: L("消費電力（P ∝ C·V²）", "Dynamic Power (∝ C·V²)"),
+          val: res.relPower,
+          max: 1.6,
+          txt: fmtNum(res.relPower * 100, 0) + "%",
+          col: res.relPower <= 0.65 ? COL.green : (res.relPower <= 1.0 ? COL.blue : COL.coral),
+          refAt: 1.0
+        },
+        {
+          lbl: L("発熱密度（電力 ÷ 投影面積）", "Thermal Density (P / Area)"),
+          val: res.relDensity,
+          max: 1.6,
+          txt: fmtNum(res.relDensity, 2) + "×",
+          col: res.relDensity <= 0.85 ? COL.teal : (res.relDensity <= 1.05 ? COL.amber : COL.red),
+          refAt: 1.0
+        },
+        {
+          lbl: L("W2W 総合歩留まり（Y²×0.95）", "W2W Composite Yield (Y²×0.95)"),
+          val: res.yW2W,
+          max: 1.0,
+          txt: fmtNum(res.yW2W * 100, 1) + "%",
+          col: res.yW2W >= 0.72 ? COL.blue : (res.yW2W >= 0.60 ? COL.amber : COL.coral),
+          refAt: null
+        },
+        {
+          lbl: L("参考：D2W 良品選別（KGD）", "Ref: D2W Known-Good-Die"),
+          val: res.yD2W,
+          max: 1.0,
+          txt: fmtNum(res.yD2W * 100, 1) + "%",
+          col: COL.lavender,
+          refAt: null
+        }
+      ];
+
+      var rowStart = pR.y + 40;
+      var rowStep = Math.floor((pR.h - 54) / bars.length);
+      for (var bi = 0; bi < bars.length; bi++) {
+        var b = bars[bi];
+        var by = rowStart + bi * rowStep;
+        drawTextClamped(ctx, b.lbl, rx, by + 6, { x: rx, y: by, w: rw - 56, h: 14 }, { fs: 10, color: COL.fg });
+        drawTextClamped(ctx, b.txt, rx + rw, by + 6, { x: rx, y: by, w: rw, h: 14 }, { fs: 10.5, weight: "700", mono: true, color: b.col, align: "right" });
+        var barY = by + 17;
+        var barH = 14;
+        roundRect(ctx, rx, barY, rw, barH, 4);
+        ctx.fillStyle = COL.grid;
+        ctx.fill();
+        var fillW = clamp(b.val / b.max, 0.02, 1.0) * rw;
+        roundRect(ctx, rx, barY, fillW, barH, 4);
+        ctx.fillStyle = b.col;
+        ctx.fill();
+        if (b.refAt !== null) {
+          var refX = rx + (b.refAt / b.max) * rw;
+          ctx.strokeStyle = COL.fg;
+          ctx.lineWidth = 1.2;
+          ctx.setLineDash([2, 2]);
+          ctx.beginPath();
+          ctx.moveTo(refX, barY - 2);
+          ctx.lineTo(refX, barY + barH + 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+      }
+
+      // Metrics strip
+      var powDeltaPct = (res.relPower - 1.0) * 100;
+      ui.renderMetrics([
+        {
+          label: L("ギア比 (対720nm)", "Gear Ratio (vs 720nm)"),
+          value: fmtNum(res.gear, 2) + "×",
+          state: isDirect ? "ok" : "warn"
+        },
+        {
+          label: L("電力変化 (対2D)", "Power vs 2D"),
+          value: fmtSigned(powDeltaPct, 0) + "%",
+          state: res.relPower <= 0.75 ? "ok" : (res.relPower > 1.05 ? "bad" : "")
+        },
+        {
+          label: L("電力密度 (対2D)", "Thermal Density"),
+          value: fmtNum(res.relDensity, 2) + "×",
+          state: res.relDensity <= 0.90 ? "ok" : (res.relDensity > 1.05 ? "bad" : "warn")
+        },
+        {
+          label: L("W2W 総合歩留まり", "W2W Yield"),
+          value: fmtNum(res.yW2W * 100, 1) + "%",
+          state: res.yW2W >= 0.70 ? "" : "warn"
+        }
+      ]);
+
+      // Dynamic physical commentary
+      if (!isDirect) {
+        ui.noteEl.textContent = L(
+          "ギア比が " + fmtNum(res.gear, 1) + " 倍と粗いため、横配線から縦柱へ迂回する「鳥かご配線」が発生し、抵抗 R と容量 C が増えて 3D 化の利点が薄れます。ロジック内部を 2 階建てに折るにはギア比 3 未満（1.5 µm 級）が境界線です。",
+          "At a gear ratio of " + fmtNum(res.gear, 1) + "×, signals detour horizontally to reach coarse vias ('birdcage routing'), increasing RC and erasing 3D gains. Sub-3× gear ratio (~1.5 µm) is the threshold for true intra-logic folding."
+        );
+      } else if (res.relDensity > 1.05) {
+        ui.noteEl.textContent = L(
+          "要注意：3D 化で電力が " + fmtNum(res.relPower * 100, 0) + "% になっても、投影面積が " + fmtNum(st.areaRatio, 2) + " 倍まで縮む（または電圧 " + fmtNum(st.vdd, 2) + " V が高いまま）と、電力密度は平面比 " + fmtNum(res.relDensity, 2) + " 倍へ悪化します。1世代目 DSP や CPU ターボ時と同じ発熱の罠です。",
+          "Thermal trap: even if total power drops, shrinking footprint to " + fmtNum(st.areaRatio, 2) + "× or running at " + fmtNum(st.vdd, 2) + " V pushes power density to " + fmtNum(res.relDensity, 2) + "× planar—just like the Gen-1 DSP or turbo CPU."
+        );
+      } else {
+        ui.noteEl.textContent = L(
+          "ギア比 " + fmtNum(res.gear, 2) + "× で配線を短縮しつつ、V_DD = " + fmtNum(st.vdd, 2) + " V へ低電圧化できたため、電力は平面比 " + fmtNum(res.relPower * 100, 0) + "%・電力密度は " + fmtNum(res.relDensity, 2) + " 倍へ低減。ただし W2W は単層 " + fmtNum(st.dieYield, 0) + "% でも総合歩留まり " + fmtNum(res.yW2W * 100, 1) + "%（D2W なら " + fmtNum(res.yD2W * 100, 1) + "%）まで落ちるコスト課題が残ります。",
+          "Sub-3× gear ratio (" + fmtNum(res.gear, 2) + "×) plus voltage scaling to " + fmtNum(st.vdd, 2) + " V cuts power to " + fmtNum(res.relPower * 100, 0) + "% and thermal density to " + fmtNum(res.relDensity, 2) + "× planar—though W2W composite yield drops to " + fmtNum(res.yW2W * 100, 1) + "% vs " + fmtNum(res.yD2W * 100, 1) + "% for D2W."
+        );
+      }
+    }
+
+    ui.bindResize(draw);
+    draw();
+  }
+
+  // ===========================================================================
   // 5. Registry & Auto-Boot
   // ===========================================================================
   var DEMOS = {
@@ -2682,7 +3018,8 @@
     sky130_sizer_lab:  mountSky130SizerLab,
     transistor_3d_lab: mountTransistor3dLab,
     roofline_hbm_lab:  mountRooflineHbmLab,
-    gm_id_lab:         mountGmIdLab
+    gm_id_lab:         mountGmIdLab,
+    tau_scaling_lab:   mountTauScalingLab
   };
 
   function mountOne(host) {

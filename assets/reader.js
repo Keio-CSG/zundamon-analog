@@ -96,7 +96,8 @@
     { id: "ep11", noJa: "第11回", noEn: "Ep. 11", ja: "周波数特性②：極・零点と多段回路", en: "周波数特性②：極・零点と多段回路", hasEn: false },
     { id: "ep12", noJa: "第12回", noEn: "Ep. 12", ja: "設計：SKY130で2段CMOSオペアンプを作る", en: "設計：SKY130で2段CMOSオペアンプを作る", hasEn: false },
     { id: "ex01", noJa: "余談 #1", noEn: "Side #1", ja: "FinFETからGAAへ：2 nmの中で何が変わった？", en: "FinFETからGAAへ：2 nmの中で何が変わった？", hasEn: false, extra: true },
-    { id: "ex02", noJa: "余談 #2", noEn: "Side #2", ja: "AI半導体なのにメモリ会社が大儲け？ メモリウォールとHBM", en: "AI半導体なのにメモリ会社が大儲け？ メモリウォールとHBM", hasEn: false, extra: true }
+    { id: "ex02", noJa: "余談 #2", noEn: "Side #2", ja: "AI半導体なのにメモリ会社が大儲け？ メモリウォールとHBM", en: "AI半導体なのにメモリ会社が大儲け？ メモリウォールとHBM", hasEn: false, extra: true },
+    { id: "ex03", noJa: "余談 #3", noEn: "Side #3", ja: "EUVなしで1.4 nm相当？ タウスケーリング則と3D接合革命", en: "EUVなしで1.4 nm相当？ タウスケーリング則と3D接合革命", hasEn: false, extra: true }
   ];
 
   function el(tag, cls, attrs) {
