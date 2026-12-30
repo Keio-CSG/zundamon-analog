@@ -24,7 +24,7 @@
 <p>机上の空論にとどまらず、市販スマホ（Mate XT 2 / Mate 90 上位機種の Kirin 9050 系）への搭載が分解報道され、半導体回路の最高峰学会 ISSCC 2027 にも関連論文が 4 本採択されました。</p>
 <p>ずんだもんと四国めたんが、2026年発表の理論論文と実測論文、そして他社の 3D チップ 5 例をもとに、遅延時間 <span class="sym">τ</span>＝<span class="sym">RC</span>、1.5 µm ピッチの W2W 直接接合と「ギア比」、発熱と <span class="eq"><span class="sym">P</span><span class="op">=</span><span class="sym">αCV</span><sup>2</sup><span class="sym">f</span></span> の物理、そして残る 4 つの壁までを中立に読み解きます。</p>
 </div>
-<div class="meta"><a class="btn" href="https://www.youtube.com/watch?v=wJu7D_AHXdo" target="_blank" rel="noopener">YouTube で見る（14:45）</a><ul class="cast"><li class="metan"><span class="face" aria-hidden="true">め</span><span><b>四国めたん</b>（解説）</span></li><li class="zundamon"><span class="face" aria-hidden="true">ず</span><span><b>ずんだもん</b>（質問）</span></li><li class="tsumugi" data-z-added="1"><span class="face" aria-hidden="true">つ</span><span><b>春日部つむぎ</b>（ツッコミ・要点整理）</span></li></ul></div>
+<div class="meta"><a class="btn" href="https://www.youtube.com/watch?v=wJu7D_AHXdo" target="_blank" rel="noopener">YouTube で見る（14:45）</a><ul class="cast"><li class="metan"><span class="face" aria-hidden="true">め</span><span><b>四国めたん</b>（解説）</span></li><li class="zundamon"><span class="face" aria-hidden="true">ず</span><span><b>ずんだもん</b>（質問）</span></li></ul></div>
 <div class="yt wide"><iframe src="https://www.youtube-nocookie.com/embed/wJu7D_AHXdo" title="余談 #3 EUVなしで1.4nm相当？ ファーウェイ「タウスケーリング則」と3D接合革命の正体（YouTube）" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
 <nav class="toc" aria-label="この回の目次"><h2 class="toc-h">目次</h2><ol>
 <li><a href="ex03.html#ex03-s1">EUVなしで<span class="num">1.4&#x202F;nm</span>相当？ 実機搭載とISSCC採択</a></li>
@@ -48,7 +48,6 @@
 <div class="say metan left" id="ex03-intro"><span class="face" aria-hidden="true">め</span><div class="bubble"><p class="who">四国めたん</p><p class="line">話題の「タウスケーリング則（<span class="sym">τ</span>-Scaling Law）」ね。発表は半導体子会社のハイシリコンではなく、ファーウェイ本体名義よ。</p><p class="line">著者の何庭波（He Tingbo）氏はハイシリコン総裁兼中央研究院トップ。チップ単体から AI 計算基盤まで丸ごと扱うから本体名義なの。</p><p class="line">しかも机上の空論じゃないわ。市販スマホ（Mate XT 2 や Mate 90 上位機種の Kirin 9050 系）への実機搭載が分解報道され、さらに半導体回路の最高峰学会 ISSCC 2027 にも関連論文が 4 本採択されたのよ。</p></div></div>
 <div class="say zundamon right ask" id="ex03-isscc-q"><span class="face" aria-hidden="true">ず</span><div class="bubble"><p class="who">ずんだもん<span class="q">質問</span></p><p class="line">ISSCC に 4 本も採択なのだ！？ どんな論文なのだ？ でも極端紫外線（EUV）なしで本当にすごいのかな？</p></div></div>
 <div class="say metan left" id="ex03-isscc-a"><span class="face" aria-hidden="true">め</span><div class="bubble"><p class="who">四国めたん</p><p class="line">3D 折りたたみスマホチップ、3D 積層電源、5 層独自 HBM、高速通信回路の 4 本よ。</p><p class="line">2026年公開の理論論文と、9 月に公開された実測論文『Huawei's <span class="sym">τ</span> Chip Was Supposed to Melt?（溶けるはずだったチップ）』の 2 本を読めば正体が見えるわ。他社の 3D チップ 5 例と比べつつ、すごさも限界も中立に確かめましょう。</p></div></div>
-<div class="say tsumugi left" id="ex03-tk-open" data-z-added="1"><span class="face" aria-hidden="true">つ</span><div class="bubble"><p class="who">春日部つむぎ<span class="z-tk-pill">ツッコミ</span></p><p class="line">「EUV なしで 1.4 nm 相当！」って見出しだけ読むと魔法みたいだけど、論文と物理の式でバラしてみれば、何が本当に革新的で何が誇張かハッキリ見えてくるよ！</p></div></div>
 </section>
 
 <section class="sec" id="ex03-s2" aria-labelledby="ex03-s2-h">
@@ -150,7 +149,6 @@
 <h2 id="ex03-s8-h"><span class="no">8</span><span class="ht">鍵③：平屋専用 EDA の壁と 3D 同時設計</span></h2>
 <div class="say zundamon right ask" id="ex03-eda-q"><span class="face" aria-hidden="true">ず</span><div class="bubble"><p class="who">ずんだもん<span class="q">質問</span></p><p class="line">でも 1 つのロジックを 2 階建てに割る設計って、ソフトも激ムズなはずなのだ！</p></div></div>
 <div class="say metan left" id="ex03-eda-a"><span class="face" aria-hidden="true">め</span><div class="bubble"><p class="who">四国めたん</p><p class="line">そこが 3 つ目の鍵であり、回路設計屋が一番うなる点よ。従来の自動設計ソフト（EDA）は<b>平屋（2D）専用</b>なの。</p><p class="line">2 階建てでは、配置・クロック同期・遅延時間・電源電圧降下（IR ドロップ）・熱の 5 つを全部同時に解く 3D 設計が必須よ。米国製 EDA の規制下で専用ツールを自前で整え、市販スマホまで仕上げた実行力は本物ね。</p></div></div>
-<div class="say tsumugi left" id="ex03-tk-eda" data-z-added="1"><span class="face" aria-hidden="true">つ</span><div class="bubble"><p class="who">春日部つむぎ<span class="z-tk-pill">ツッコミ</span></p><p class="line">ハードの 1.5 µm 接合だけじゃなく、その上を走る 3D EDA まで揃えて量産したから ISSCC も 4 本採択したわけだね！</p></div></div>
 </section>
 
 <section class="sec" id="ex03-s9" aria-labelledby="ex03-s9-h">
@@ -245,7 +243,6 @@
 <h2 id="ex03-s11-h"><span class="no">11</span><span class="ht">冷静に見る残る4つの壁（歩留まり・コスト・AI放熱・EUV×3D）</span></h2>
 <div class="say zundamon right ask" id="ex03-limits-q"><span class="face" aria-hidden="true">ず</span><div class="bubble"><p class="who">ずんだもん<span class="q">質問</span></p><p class="line">よくわかったのだ！ じゃあもう EUV は不要で、TSMC や NVIDIA はピンチなのだ！？</p></div></div>
 <div class="say metan left" id="ex03-limits-a"><span class="face" aria-hidden="true">め</span><div class="bubble"><p class="who">四国めたん</p><p class="line">ここは冷静に見ましょう。NVIDIA のジェンスン・ファン CEO も「見事な突破口だが、TSMC の脅威ではない。3D 積層や接合技術は台湾も 10 年前から持つ」と語っているわ。残る <b>4 つの壁</b>を整理しましょう。</p><p class="line"><b>壁① 呼称と本質</b>：新しい物理法則の発見ではなく、既存の全体最適（STCO）と微細 W2W の徹底よ。</p><p class="line"><b>壁② W2W 最大の弱点（KGD 不可・歩留まりとコスト）</b>：ウェハ丸ごと貼るから良品選別（Known Good Die：KGD）が使えないの。仮に上下の単層歩留まりが 85% ずつ、接合歩留まりが 95% だと掛け算で約 <b>69%</b>（75% なら約 53%）。上の不良 1 個が下の良品を道連れにし、ウェハ 2 枚分の製造費と専用 3D EDA の維持費も重くのしかかるわ。</p><p class="line"><b>壁③ AI データセンターの壁と独立検証</b>：今回の実測は自社公表で、瞬間負荷のスマホ向けよ。数百 W を連続で燃やす AI チップが本番。ISSCC 2027 の 3D 電源や独自 HBM はまさにそこへの挑戦ね。</p><p class="line"><b>壁④ 最大の壁（EUV × 3D）</b>：もし TSMC などが最先端 <span class="num">2&#x202F;nm</span> EUV に同級の 3D 接合を掛け合わせたらさらに先へ行けるわ。「1.4 nm 相当」も投影面積の密度換算であって、トランジスタ単体が 1.4 nm 並みになったわけではないのよ。</p></div></div>
-<div class="say tsumugi left" id="ex03-tk-limits" data-z-added="1"><span class="face" aria-hidden="true">つ</span><div class="bubble"><p class="who">春日部つむぎ<span class="z-tk-pill">ツッコミ</span></p><p class="line">「EUV の完全代替」ではなく「EUV なしで戦うための極限の 3D 最適化」と捉えるのがちょうどいいバランスだね！</p></div></div>
 </section>
 
 <section class="sec" id="ex03-s12" aria-labelledby="ex03-s12-h">
