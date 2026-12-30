@@ -751,6 +751,19 @@
     }
   }
 
+  function setupDeepCards() {
+    function openFromHash() {
+      var hash = (window.location.hash || "").replace(/^#/, "");
+      if (!hash) return;
+      var target = document.getElementById(hash);
+      if (target && target.matches && target.matches("details.z-deep-card")) {
+        target.open = true;
+      }
+    }
+    openFromHash();
+    window.addEventListener("hashchange", openFromHash);
+  }
+
   function boot() {
     var article = document.querySelector("article.episode");
     var indexSection = document.querySelector("section.index");
@@ -762,6 +775,7 @@
     if (article) {
       setupEpisodePage(article, menuBtn);
       setupFiguresAndLightbox();
+      setupDeepCards();
     } else if (indexSection) {
       setupIndexPage(indexSection);
     }

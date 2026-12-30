@@ -758,6 +758,85 @@ body.is-index section.index {
 }
 .z-hist-link b { color: #3D5278; font-family: var(--font-head); margin-right: 0.35rem; }
 
+/* ---- 深掘り・実務の本音カード（会話の流れを切らない折りたたみ式） ---- */
+.z-deep-card {
+  width: 100%;
+  scroll-margin-top: calc(var(--topbar-h) + 18px);
+  margin: 1.05rem 0 0.35rem;
+  border-radius: 12px;
+  border: 1px solid #C8DDD7;
+  border-left: 4px solid #1E7A6D;
+  background: linear-gradient(180deg, #F5FBF9 0%, #EEF7F4 100%);
+  box-shadow: 0 3px 12px -9px rgba(18, 66, 58, 0.18);
+  overflow: hidden;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.z-deep-card:hover {
+  border-color: #9CC7BC;
+}
+.z-deep-card[open] {
+  box-shadow: 0 6px 18px -10px rgba(18, 66, 58, 0.22);
+}
+.z-deep-sum {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem 0.62rem;
+  padding: 0.72rem 0.98rem;
+  user-select: none;
+}
+.z-deep-sum::-webkit-details-marker { display: none; }
+.z-deep-sum:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+  border-radius: 10px;
+}
+.z-deep-badge {
+  display: inline-flex; align-items: center;
+  font-family: var(--font-head); font-weight: 700; font-size: 0.71rem; letter-spacing: 0.05em;
+  padding: 0.16rem 0.58rem; border-radius: 999px;
+  background: #1E7A6D; color: #FFFFFF; flex-shrink: 0;
+}
+.z-deep-badge.is-real {
+  background: #B45309;
+}
+.z-deep-title {
+  font-family: var(--font-head); font-weight: 700; font-size: 0.93rem;
+  color: #173530; line-height: 1.45; flex: 1 1 auto; min-width: 0;
+}
+.z-deep-toggle {
+  font-family: var(--font-head); font-size: 0.74rem; font-weight: 700;
+  color: #1E7A6D; background: rgba(30, 122, 109, 0.10);
+  padding: 0.16rem 0.56rem; border-radius: 999px; flex-shrink: 0; white-space: nowrap;
+}
+.z-deep-toggle::before { content: attr(data-closed); }
+.z-deep-card[open] .z-deep-toggle::before { content: attr(data-open); }
+.z-deep-body {
+  padding: 0.25rem 1.05rem 0.95rem;
+  border-top: 1px dashed #BDD6CE;
+}
+.z-deep-body p {
+  font-size: 0.91rem; line-height: 1.82; color: #22302E; margin: 0.58rem 0 0;
+}
+.z-deep-body strong {
+  color: #133A34; font-weight: 700;
+  background: linear-gradient(transparent 70%, rgba(30, 122, 109, 0.16) 70%);
+  padding-inline: 0.08em;
+}
+.z-deep-body code {
+  font-family: var(--font-mono); font-size: 0.86em;
+  background: rgba(30, 122, 109, 0.10); color: #14534A;
+  padding: 0.05rem 0.34rem; border-radius: 5px;
+}
+.z-deep-takeaway {
+  margin-top: 0.74rem; padding: 0.48rem 0.78rem;
+  border-radius: 8px; background: rgba(255, 255, 255, 0.78);
+  border: 1px solid #CEE0DA;
+  font-size: 0.83rem; line-height: 1.68; color: #243C38;
+}
+.z-deep-takeaway b { color: #1E7A6D; font-family: var(--font-head); margin-right: 0.35rem; }
+
 /* ---- さわれるアナログ回路シミュレータカード（analog_demos.js） ---- */
 .z-demo-card {
   margin: 1.5rem auto 1.75rem;
@@ -1073,6 +1152,8 @@ a.pg:hover { border-color: var(--zunda-ink); background: var(--zunda-tint); tran
   .seg legend { width: 2.8rem; }
   .widget { padding: 0.6rem; }
   .z-history-card { padding: 0.85rem 0.95rem 0.92rem; }
+  .z-deep-sum { padding: 0.66rem 0.82rem; flex-wrap: wrap; }
+  .z-deep-body { padding: 0.22rem 0.85rem 0.82rem; }
   .z-top-btn { right: 14px; bottom: 16px; width: 40px; height: 40px; }
 }
 
